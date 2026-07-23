@@ -80,8 +80,12 @@ int main() {
     cout << "changing max temp to 60" << endl;
     cfg->max_temp.store(60);
 
-    t1.join();
+    this_thread::sleep_for(chrono::milliseconds(1000));
+    cout << "forcing stop" << endl;
+    cfg->kill_switch.store(true);
     cv.notify_one();
+
+    t1.join();
     t2.join();
     
     cout << "done." << endl;
