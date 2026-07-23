@@ -72,10 +72,20 @@ void analyze_loop(shared_ptr<Config> cfg) {
 }
 
 int main() {
+    cout << "starting telemetry sim..." << endl;
     auto cfg = make_shared<Config>();
+
     thread t1(ingest_loop, cfg);
     thread t2(analyze_loop, cfg);
+
+    this_thread::sleep_for(chrono::milliseconds(3500));
+    cout << "changing max temp to 60" << endl;
+    cfg->max_temp.store(60);
+
     t1.join();
+    cv.notify_one();
     t2.join();
+    
+    cout << "done." << endl;
     return 0;
 }
