@@ -56,17 +56,15 @@ void analyze_loop(shared_ptr<Config> cfg) {
         cv.wait(lk, [&](){
             return buf.size() >= 5 || cfg->kill_switch.load();
         });
-
         if(cfg->kill_switch.load()) {
             cout << "shutting down analyzer, left in buf: " << buf.size() << endl;
             break;
         }
-
         int sum = 0;
         for(auto& p : buf) {
             sum += p.temp;
         }
-        cout << "batch avg: " << sum / buf.size() << endl;
+        cout << "batch avg: " << (double)sum / buf.size() << endl;
         buf.clear();
     }
 }
