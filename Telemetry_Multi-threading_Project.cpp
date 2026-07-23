@@ -29,14 +29,19 @@ void ingest_loop(shared_ptr<Config> cfg) {
     mt19937 gen(rd());
     uniform_int_distribution<> dist(20, 100);
     int pkt_id = 1;
+
     while(!cfg->kill_switch.load()) {
         this_thread::sleep_for(chrono::milliseconds(400));
+        
         Packet p;
         p.id = pkt_id++;
         p.temp = dist(gen);
-        cout <<"got packet "<< p.id <<" temp is "<< p.temp << "\n";
+
+        cout << "got packet " << p.id << " temp is " << p.temp << "\n";
+
         lock_guard<mutex> lk(m);
         buf.push_back(p);
+
         if(p.temp > cfg->max_temp.load()) {
             cout << "OVERHEAT DETECTED!!\n";
             cfg->kill_switch.store(true);
@@ -46,6 +51,24 @@ void ingest_loop(shared_ptr<Config> cfg) {
 }
 
 void analyze_loop(shared_ptr<Config> cfg) {
+    while(true) {
+        unique_lock<mutex> lk(m);
+        cv.wait(lk, [&](){
+            return buf.size() >= 5 || cfg->kill_switch.load();
+        });
+
+        if(cfg->kill_switch.load()) {
+            cout << "shutting down analyzer, left in buf: " << buf.size() << endl;
+            break;
+        }
+
+        int sum = 0;
+        for(auto& p : buf) {
+            sum += p.temp;
+        }
+        cout << "batch avg: " << sum / buf.size() << endl;
+        buf.clear();
+    }
 }
 
 int main() {
